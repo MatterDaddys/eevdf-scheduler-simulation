@@ -2,9 +2,7 @@
 
 #include <string>
 
-// Daten eines simulierten Prozesses.
-// Statische Werte kommen aus dem Szenario (CSV), dynamische Werte
-// werden vom Simulator bzw. Scheduler während der Simulation gepflegt.
+// Data comes from static CSV-File and get's changed dynamically by the scheduler
 struct Process {
     // --- aus dem Szenario ---
     std::string name;
