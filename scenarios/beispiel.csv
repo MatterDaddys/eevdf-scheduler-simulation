@@ -1,0 +1,4 @@
+name,ankunft_ms,rechenzeit_ms,nice,slice_ms
+A,0,40,0,4
+B,0,40,5,4
+C,10,20,0,2
