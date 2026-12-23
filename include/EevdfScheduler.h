@@ -37,7 +37,7 @@ public:
     bool isEligible(const Process& process) const; // Lag >= 0
 
 private:
-    // Assigns a ned deadline to the process.
+    // Assigns a new deadline to the process.
     static void assignDeadline(Process& process);
 
     // List of all arrived & uncompleted processes.

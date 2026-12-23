@@ -2,7 +2,7 @@
 
 #include <string>
 
-// Data comes from static CSV-File and get's changed dynamically by the scheduler.
+// Data comes from static CSV-File and gets changed dynamically by the scheduler.
 struct Process {
     // --- From the CSV-File ---
     std::string name;
@@ -10,7 +10,7 @@ struct Process {
     int burstMs = 0;     // Total cpu time needed
     int nice = 0;        // -20 (high) to 19 (low)
 
-    // The weight get's calculated by the nice-value. E.g. Nice 0 = 1024, Nice 5  = 335, Nice -5 = 3121.
+    // The weight gets calculated by the nice-value. E.g. Nice 0 = 1024, Nice 5  = 335, Nice -5 = 3121.
     int weight = 1024;   // Calculated by weightFromNice()
 
     // --- Dynamic values at runtime ---

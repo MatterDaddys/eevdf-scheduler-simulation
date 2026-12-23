@@ -32,5 +32,5 @@ private:
     int nowMs_ = 0;
 };
 
-// Parses in a scenario as a CSV-File
+// Parses in a scenario as a CSV-File.
 std::vector<Process> loadScenario(const std::string& path);
