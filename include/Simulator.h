@@ -11,7 +11,7 @@
 // Die Simulation läuft in Ticks von 1 ms, ohne echte Prozesse oder Threads.
 class Simulator {
 public:
-    explicit Simulator(std::vector<Process> processes);
+    Simulator(std::vector<Process> processes);
 
     // Lässt die Simulation laufen, bis alle Prozesse fertig sind, und
     // schreibt pro Tick eine CSV-Zeile in log.
