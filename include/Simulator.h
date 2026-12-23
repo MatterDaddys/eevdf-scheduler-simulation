@@ -11,7 +11,7 @@
 // Die Simulation läuft in Ticks von 1 ms, ohne echte Prozesse oder Threads.
 class Simulator {
 public:
-    Simulator(std::vector<Process> processes, EevdfScheduler& scheduler);
+    explicit Simulator(std::vector<Process> processes);
 
     // Lässt die Simulation laufen, bis alle Prozesse fertig sind, und
     // schreibt pro Tick eine CSV-Zeile in log.
@@ -26,7 +26,7 @@ private:
 
     // Größe bleibt nach dem Konstruktor fest, der Scheduler hält Zeiger darauf.
     std::vector<Process> processes_;
-    EevdfScheduler& scheduler_;
+    EevdfScheduler scheduler_;
     Process* current_ = nullptr;
     int nowMs_ = 0;
 };

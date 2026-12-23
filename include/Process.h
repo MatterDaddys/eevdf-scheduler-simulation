@@ -20,7 +20,6 @@ struct Process {
     double deadline = 0.0;   // virtuelle Deadline (EEVDF)
     int finishMs = -1;       // Zeitpunkt der Fertigstellung, -1 = läuft noch
 
-    Process() = default;
     Process(std::string name, int arrivalMs, int burstMs, int nice);
 
     bool isFinished() const { return remainingMs <= 0; }

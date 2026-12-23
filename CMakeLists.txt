@@ -3,7 +3,6 @@ project(eevdf_scheduler_simulation LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Kernlogik als Bibliothek, damit Programm und Tests denselben Code nutzen
 add_library(eevdf_core STATIC
