@@ -14,6 +14,10 @@
 // Bei gleicher Deadline entscheidet die Reihenfolge der Ankunft.
 class EevdfScheduler {
 public:
+    // Fester Slice für alle Prozesse, wie der Basis-Slice im Kernel 6.6
+    // (0,75 ms × (1 + log2 CPUs), bei 8 und mehr CPUs 3 ms).
+    static constexpr int kSliceMs = 3;
+
     // Ein Prozess ist angekommen und wird ab jetzt berücksichtigt.
     void addProcess(Process* process);
 
@@ -35,7 +39,7 @@ public:
     bool isEligible(const Process& process) const;
 
 private:
-    // Neue Deadline: vruntime + Slice * 1024 / Gewicht
+    // Neue Deadline: vruntime + kSliceMs * 1024 / Gewicht
     static void assignDeadline(Process& process);
 
     // Liste statt Rot-Schwarz-Baum (siehe Vereinfachungen)

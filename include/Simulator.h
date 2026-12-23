@@ -31,5 +31,5 @@ private:
     int nowMs_ = 0;
 };
 
-// Liest ein Szenario: name,ankunft_ms,rechenzeit_ms,nice,slice_ms
+// Liest ein Szenario: name,ankunft_ms,rechenzeit_ms,nice
 std::vector<Process> loadScenario(const std::string& path);

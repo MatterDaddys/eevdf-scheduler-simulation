@@ -15,7 +15,7 @@ Das Projekt ist eine Studienarbeit. Es bildet die Auswahllogik von EEVDF nach, z
 | vruntime | Nach Gewicht skalierte Laufzeit eines Prozesses |
 | V | Virtuelle Zeit: gewichteter Durchschnitt aller vruntimes |
 | Lag | Gewicht × (V - vruntime); positiv heißt, der Prozess hat zu wenig CPU-Zeit erhalten |
-| Slice | Zeitscheibe, die ein Prozess pro Anforderung erhält |
+| Slice | Zeitscheibe, die ein Prozess pro Anforderung erhält; fest 3 ms für alle Prozesse |
 | Virtuelle Deadline | vruntime + Slice × 1024 / Gewicht (bei Vergabe des Slices) |
 
 **Auswahlregel:** Unter allen berechtigten Prozessen (Lag ≥ 0, also vruntime ≤ V) läuft der mit der frühesten virtuellen Deadline.
@@ -54,17 +54,16 @@ cmake --build build
 Ein Szenario ist eine CSV-Datei mit einer Zeile pro Prozess:
 
 ```csv
-name,ankunft_ms,rechenzeit_ms,nice,slice_ms
-A,0,40,0,4
-B,0,40,5,4
-C,10,20,0,2
+name,ankunft_ms,rechenzeit_ms,nice
+A,0,40,0
+B,0,40,5
+C,10,20,0
 ```
 
 Geplante Demos:
 
 - **Gleiche Priorität:** Alle Prozesse erhalten gleich viel CPU-Zeit.
 - **Verschiedene Nice-Werte:** Die CPU-Zeit verteilt sich nach Gewicht. Bei zwei Prozessen mit Nice 0 und Nice 5 sind es etwa 75 % zu 25 %.
-- **Kurze und lange Slices:** Prozesse mit kurzem Slice kommen früher dran, erhalten insgesamt aber nicht mehr CPU-Zeit.
 - **Spätere Ankunft:** Neue Prozesse kommen während der laufenden Simulation hinzu.
 
 ## Ablauf der Simulation
@@ -79,17 +78,18 @@ Die Simulation läuft in Ticks von 1 ms. Es werden keine echten Prozesse oder Th
 
 ## Rechenbeispiel
 
-A, B und C haben Nice 0. A und B haben 4 ms Slice, C hat 2 ms. Bei gleicher Deadline entscheidet die Reihenfolge A, B, C.
+A, B und C haben Nice 0, der Slice beträgt 3 ms. A und B starten bei 0 ms, C kommt bei 3 ms an. Bei gleicher Deadline entscheidet die Reihenfolge A, B, C.
 
 | Zeit (ms) | vruntime A / B / C | V | Deadline A / B / C | Berechtigt | Läuft |
 |---|---|---|---|---|---|
-| 0 | 0 / 0 / 0 | 0 | 4 / 4 / 2 | A, B, C | C (2 ms) |
-| 2 | 0 / 0 / 2 | 0,67 | 4 / 4 / 4 | A, B | A (4 ms) |
-| 6 | 4 / 0 / 2 | 2 | 8 / 4 / 4 | B, C | B (4 ms) |
-| 10 | 4 / 4 / 2 | 3,33 | 8 / 8 / 4 | C | C (2 ms) |
-| 12 | 4 / 4 / 4 | 4 | 8 / 8 / 6 | A, B, C | C, Zyklus beginnt neu |
+| 0 | 0 / 0 / – | 0 | 3 / 3 / – | A, B | A |
+| 3 | 3 / 0 / 1,5 | 1,5 | 6 / 3 / 4,5 | B, C | B |
+| 6 | 3 / 3 / 1,5 | 2,5 | 6 / 6 / 4,5 | C | C |
+| 9 | 3 / 3 / 4,5 | 3,5 | 6 / 6 / 7,5 | A, B | A |
+| 12 | 6 / 3 / 4,5 | 4,5 | 9 / 6 / 7,5 | B, C | B |
+| 15 | 6 / 6 / 4,5 | 5,5 | 9 / 9 / 7,5 | C | C |
 
-Nach 12 ms hat jeder Prozess 4 ms CPU-Zeit erhalten. C kam wegen des kürzeren Slices früher und öfter dran. Das Beispiel dient auch als Unittest.
+C startet bei 3 ms mit vruntime = V = 1,5, also mit Lag 0, und wird sofort berechtigt. C wird weder bevorzugt noch benachteiligt: Von 3 ms bis 18 ms erhalten alle drei Prozesse je 5 ms CPU-Zeit. Das Beispiel dient auch als Unittest.
 
 ## Vergleich mit anderen Schedulern
 
@@ -107,7 +107,7 @@ Nach 12 ms hat jeder Prozess 4 ms CPU-Zeit erhalten. C kam wegen des kürzeren S
 - Blockieren durch I/O ist zunächst nicht enthalten.
 - Ein laufender Prozess wird erst nach Ablauf seines Slices verdrängt.
 - Kosten für Kontextwechsel werden nicht berücksichtigt.
-- Der Slice ist pro Prozess einstellbar. In Kernel 6.6 haben normale Prozesse denselben Basis-Slice, einstellbar wurde er erst mit 6.12.
+- Alle Prozesse haben denselben festen Slice von 3 ms. Im Kernel 6.6 hängt der Basis-Slice von der Anzahl der CPUs ab, ab 6.12 kann ein Prozess einen eigenen Slice anfordern.
 
 ## Nächste Schritte
 

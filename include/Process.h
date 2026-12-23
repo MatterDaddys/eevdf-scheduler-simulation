@@ -9,7 +9,6 @@ struct Process {
     int arrivalMs = 0;   // ankunft_ms
     int burstMs = 0;     // rechenzeit_ms (gesamte benötigte CPU-Zeit)
     int nice = 0;        // -20 (hoch) bis 19 (niedrig)
-    int sliceMs = 0;     // slice_ms
 
     // --- abgeleitet ---
     int weight = 1024;   // aus dem Nice-Wert, siehe weightFromNice()
@@ -22,7 +21,7 @@ struct Process {
     int finishMs = -1;       // Zeitpunkt der Fertigstellung, -1 = läuft noch
 
     Process() = default;
-    Process(std::string name, int arrivalMs, int burstMs, int nice, int sliceMs);
+    Process(std::string name, int arrivalMs, int burstMs, int nice);
 
     bool isFinished() const { return remainingMs <= 0; }
 };
