@@ -9,7 +9,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_library(eevdf_core STATIC
     src/Process.cpp
     src/EevdfScheduler.cpp
-    src/CfsScheduler.cpp
     src/Simulator.cpp
 )
 target_include_directories(eevdf_core PUBLIC include)

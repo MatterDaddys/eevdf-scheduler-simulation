@@ -28,9 +28,7 @@ eevdf-scheduler-simulation/
 ├── README.md
 ├── include/
 │   ├── Process.h          # Daten eines Prozesses
-│   ├── Scheduler.h        # abstrakte Basisklasse
 │   ├── EevdfScheduler.h
-│   ├── CfsScheduler.h     # optional, für den Vergleich
 │   └── Simulator.h
 ├── src/                   # Implementierungen und main.cpp
 ├── scenarios/             # Prozesse als CSV
@@ -39,7 +37,7 @@ eevdf-scheduler-simulation/
 └── docs/                  # Dokumentation und Präsentation
 ```
 
-Der Simulator verwaltet Zeit und Prozesse. Der Scheduler entscheidet nur, welcher Prozess als Nächstes läuft. Dadurch lassen sich weitere Scheduler ergänzen, ohne den Simulator zu ändern.
+Der Simulator verwaltet Zeit und Prozesse. Der Scheduler entscheidet nur, welcher Prozess als Nächstes läuft.
 
 ## Bauen und Ausführen
 
@@ -118,7 +116,6 @@ Nach 12 ms hat jeder Prozess 4 ms CPU-Zeit erhalten. C kam wegen des kürzeren S
 - [ ] Simulator und CSV-Szenarien
 - [ ] Prioritäten und spätere Ankünfte demonstrieren
 - [ ] Diagramme erstellen
-- [ ] Optional: CFS für den direkten Vergleich
 - [ ] Dokumentation und Präsentation
 
 ## Quellen
