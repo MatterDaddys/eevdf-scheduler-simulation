@@ -5,43 +5,43 @@
 #include "Process.h"
 
 // Earliest Eligible Virtual Deadline First.
-// Entscheidet nur, welcher Prozess als Nächstes läuft, und führt die
-// Buchhaltung (vruntime, V, Lag, Deadline). Zeit und Prozessverwaltung
-// liegen beim Simulator.
-//
-// Auswahlregel: Unter allen berechtigten Prozessen (Lag >= 0, also
-// vruntime <= V) läuft der mit der frühesten virtuellen Deadline.
-// Bei gleicher Deadline entscheidet die Reihenfolge der Ankunft.
+// Right here lives the actual Schedulers logic.
+// It receives tasks from Simulator.cpp and processes them using Eevdf calculations.
 class EevdfScheduler {
 public:
-    // Fester Slice für alle Prozesse, wie der Basis-Slice im Kernel 6.6
-    // (0,75 ms × (1 + log2 CPUs), bei 8 und mehr CPUs 3 ms).
+    // The slice length tells the Scheduler the minimum amount of ticks, that a processes need to be held.
+    // Static slice length for all processes (like in Kernel 6.6).
     static constexpr int kSliceMs = 3;
 
-    // Ein Prozess ist angekommen und wird ab jetzt berücksichtigt.
+    // Adds an arrived process to the schedulers list.
     void addProcess(Process* process);
 
-    // Ein Prozess ist fertig und wird nicht mehr berücksichtigt.
+    // Removes a process from the list after completion.
     void removeProcess(Process* process);
 
-    // Wählt den nächsten Prozess, nullptr wenn keiner bereit ist.
+    // Chooses the next process. Returns nullptr when no one's available.
     Process* pickNext();
 
-    // Der Prozess ist deltaMs gelaufen. Rückgabe true, wenn er die CPU
-    // abgeben muss, weil sein Slice verbraucht ist.
-    bool tick(Process& process, int deltaMs);
+    // Represents 1ms runtime. 1 millisecond == 1 tick.
+    // Returns true if the end of a process or slice is reached.
+    bool tick(Process& process);
 
-    // Virtuelle Zeit V: gewichteter Durchschnitt aller vruntimes.
-    double virtualTime() const;
+    // Virtual time represents the average runtime across all processes.
+    double virtualTime() const; // sum(weight * vruntime) / sum(weight)
 
-    // Lag = Gewicht * (V - vruntime); positiv: zu wenig CPU-Zeit erhalten.
-    double lag(const Process& process) const;
-    bool isEligible(const Process& process) const;
+    // Lag represents whether the processes got too much or to little cpu time yet.
+    // If Lag > 0, it means the process didn't receive enough cpu time.
+    double lag(const Process& process) const; // weight * (V - vruntime)
+
+    // Decides whether if the process is a candidate for the next process selection.
+    bool isEligible(const Process& process) const; // Lag >= 0
 
 private:
-    // Neue Deadline: vruntime + kSliceMs * 1024 / Gewicht
+    // Assigns a ned deadline to the process.
     static void assignDeadline(Process& process);
 
-    // Liste statt Rot-Schwarz-Baum (siehe Vereinfachungen)
+    // List of all arrived & uncompleted processes.
+    // In production the Kernel uses a fully balanced binary tree for the selection.
+    // But we will be iterating through every item in this simulation manually.
     std::vector<Process*> runqueue_;
 };

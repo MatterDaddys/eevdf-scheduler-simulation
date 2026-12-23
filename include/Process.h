@@ -2,29 +2,33 @@
 
 #include <string>
 
-// Data comes from static CSV-File and get's changed dynamically by the scheduler
+// Data comes from static CSV-File and get's changed dynamically by the scheduler.
 struct Process {
-    // --- aus dem Szenario ---
+    // --- From the CSV-File ---
     std::string name;
-    int arrivalMs = 0;   // ankunft_ms
-    int burstMs = 0;     // rechenzeit_ms (gesamte benötigte CPU-Zeit)
-    int nice = 0;        // -20 (hoch) bis 19 (niedrig)
+    int arrivalMs = 0;   // At which Ms the process should arrive
+    int burstMs = 0;     // Total cpu time needed
+    int nice = 0;        // -20 (high) to 19 (low)
 
-    // --- abgeleitet ---
-    int weight = 1024;   // aus dem Nice-Wert, siehe weightFromNice()
+    // The weight get's calculated by the nice-value. E.g. Nice 0 = 1024, Nice 5  = 335, Nice -5 = 3121.
+    int weight = 1024;   // Calculated by weightFromNice()
 
-    // --- Laufzeitzustand ---
-    int remainingMs = 0;     // noch benötigte CPU-Zeit
-    int usedInSliceMs = 0;   // im aktuellen Slice bereits verbraucht
-    double vruntime = 0.0;   // nach Gewicht skalierte Laufzeit
-    double deadline = 0.0;   // virtuelle Deadline (EEVDF)
-    int finishMs = -1;       // Zeitpunkt der Fertigstellung, -1 = läuft noch
+    // --- Dynamic values at runtime ---
+    int remainingMs = 0;     // Remaining cpu time
+    int usedInSliceMs = 0;   // Already used cpu time in current slice
+    double vruntime = 0.0;   // vruntime += 1ms * 1024 / weight
+    double deadline = 0.0;   // deadline = vruntime + slice * 1024 / weight
+    int finishMs = -1;       // Time, when the process has been finished
+
+    // --- Other important values ---
+    // int v = sum(weight * vruntime) / sum(weight)
+    // int lag = weight * (V - vruntime)
 
     Process(std::string name, int arrivalMs, int burstMs, int nice);
 
     bool isFinished() const { return remainingMs <= 0; }
 };
 
-// Gewicht zum Nice-Wert wie in der Kernel-Tabelle sched_prio_to_weight
-// (Nice 0 = 1024, Nice 5 = 335). Werte außerhalb von -20..19 werden begrenzt.
+// Gets the process weight using the nice value from the CSV-File.
+// (Nice 0 = 1024, Nice 5 = 335). Values outside these ranges are applied to the edges.
 int weightFromNice(int nice);

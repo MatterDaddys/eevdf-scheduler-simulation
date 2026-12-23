@@ -7,29 +7,30 @@
 #include "Process.h"
 #include "EevdfScheduler.h"
 
-// Verwaltet Zeit und Prozesse und fragt den Scheduler, wer läuft.
-// Die Simulation läuft in Ticks von 1 ms, ohne echte Prozesse oder Threads.
+// Manages processes and time for the simulation.
 class Simulator {
 public:
+    // The constructor takes the parsed process list from loadScenario() as parameters.
     Simulator(std::vector<Process> processes);
 
-    // Lässt die Simulation laufen, bis alle Prozesse fertig sind, und
-    // schreibt pro Tick eine CSV-Zeile in log.
+    // Start the simulation until no more processes are left.
     void run(std::ostream& log);
 
+    // --- Optional Getters ---
     const std::vector<Process>& processes() const { return processes_; }
     int now() const { return nowMs_; }
 
 private:
-    void admitArrivals();                   // 1. Ankünfte prüfen
-    void logTick(std::ostream& log) const;  // 5. Protokollieren
+    // Check whether new processes have reached arrival_ms and should be added to the scheduler.
+    void admitArrivals();
+    // Logs the current state for every process for the current tick.
+    void logTick(std::ostream& log) const;
 
-    // Größe bleibt nach dem Konstruktor fest, der Scheduler hält Zeiger darauf.
     std::vector<Process> processes_;
     EevdfScheduler scheduler_;
     Process* current_ = nullptr;
     int nowMs_ = 0;
 };
 
-// Liest ein Szenario: name,ankunft_ms,rechenzeit_ms,nice
+// Parses in a scenario as a CSV-File
 std::vector<Process> loadScenario(const std::string& path);
