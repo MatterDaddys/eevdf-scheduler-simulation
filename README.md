@@ -2,9 +2,29 @@
 
 Simulation of the Linux scheduler **Earliest Eligible Virtual Deadline First (EEVDF)** in C++. Starting with kernel version 6.6, EEVDF replaces the Completely Fair Scheduler (CFS).
 
-This project is a student research paper. It reproduces the selection logic of EEVDF, demonstrates it with several simulated processes of different priorities and compares EEVDF with CFS, EDF and Multilevel Feedback Queue (MLFQ).
+The project reproduces the selection logic of EEVDF and demonstrates it with several simulated processes of different priorities.
 
-> **Status:** in development. This README describes the planned state.
+## Quick start
+
+Requirements: a C++17 compiler and CMake 3.16 or newer.
+
+```bash
+cmake -S . -B build
+cmake --build build
+./build/eevdf-sim scenarios/example.csv
+```
+
+The simulator writes its log as CSV to the console. To save it to a file:
+
+```bash
+./build/eevdf-sim scenarios/example.csv > output.csv
+```
+
+Run the test:
+
+```bash
+ctest --test-dir build
+```
 
 ## Basic terms
 
@@ -15,43 +35,14 @@ This project is a student research paper. It reproduces the selection logic of E
 | vruntime | Runtime of a process, scaled by its weight |
 | V | Virtual time: weighted average of all vruntimes |
 | Lag | Weight × (V - vruntime); positive means the process has received too little CPU time |
-| Slice | Time slice a process receives per request; fixed at 3 ms for all processes |
+| Slice | Time a process runs before the scheduler picks again; fixed at 3 ms for all processes |
 | Virtual deadline | vruntime + slice × 1024 / weight (when the slice is assigned) |
 
-**Selection rule:** Among all eligible processes (lag ≥ 0, i.e. vruntime ≤ V), the one with the earliest virtual deadline runs.
+**Selection rule:** Among all eligible processes (lag ≥ 0, i.e. vruntime ≤ V), the one with the earliest virtual deadline runs. If deadlines are equal, the process that arrived first wins.
 
-## Project structure
+## Input: scenarios
 
-```
-eevdf-scheduler-simulation/
-├── CMakeLists.txt
-├── README.md
-├── include/
-│   ├── Process.h          # Data of a process
-│   ├── EevdfScheduler.h
-│   └── Simulator.h
-├── src/                   # Implementations and main.cpp
-├── scenarios/             # Processes as CSV
-├── tests/
-├── scripts/plot.py        # optional: charts from the CSV output
-└── docs/                  # Documentation and presentation
-```
-
-The simulator manages time and processes. The scheduler only decides which process runs next.
-
-## Build and run
-
-Requirements: C++17 compiler and CMake.
-
-```bash
-cmake -S . -B build
-cmake --build build
-./build/eevdf-sim scenarios/example.csv
-```
-
-## Scenarios
-
-A scenario is a CSV file with one line per process:
+A scenario is a CSV file with a header line and one line per process:
 
 ```csv
 name,arrival_ms,burst_ms,nice
@@ -60,25 +51,50 @@ B,0,40,5
 C,10,20,0
 ```
 
-Planned demos:
+| Column | Meaning |
+|---|---|
+| `name` | Name of the process |
+| `arrival_ms` | Time at which the process arrives |
+| `burst_ms` | Total CPU time the process needs |
+| `nice` | Priority from -20 (high) to 19 (low) |
 
-- **Equal priority:** All processes receive the same amount of CPU time.
-- **Different nice values:** CPU time is distributed according to weight. With two processes at nice 0 and nice 5, the split is about 75 % to 25 %.
-- **Later arrival:** New processes join while the simulation is running.
+## Output: simulation log
 
-## Simulation flow
+For every tick, the simulator writes one line per process that has arrived and is not finished yet:
+
+```csv
+time_ms,running,V,process,vruntime,lag,deadline
+0,A,0,A,0,0,3
+0,A,0,B,0,0,9.17015
+1,A,0.753495,A,1,-252.421,3
+1,A,0.753495,B,0,252.421,9.17015
+```
+
+| Column | Meaning |
+|---|---|
+| `time_ms` | Current tick |
+| `running` | Process that runs in this tick (`-` if none) |
+| `V` | Virtual time |
+| `process` | Process this line describes |
+| `vruntime`, `lag`, `deadline` | State of that process |
+
+Only one process runs per tick. The other lines show the state of the waiting processes, which explains why the scheduler picked the running one.
+
+## How the simulation works
 
 The simulation runs in ticks of 1 ms. No real processes or threads are started, so the results are reproducible.
 
 1. **Check arrivals:** New processes start with vruntime = V (lag 0) and receive a deadline.
 2. **Pick a process:** If the CPU is free, the selection rule above applies.
-3. **Log:** Time, running process, V, vruntime, lag and deadline are written out before execution. Each line therefore shows the state on which the decision was based.
+3. **Log:** The state is written out before execution, so each line shows the state on which the decision was based.
 4. **Execute:** The process runs for 1 ms, its vruntime increases by 1 ms × 1024 / weight.
 5. **Check state:** Finished processes are removed. When the slice is used up, the process receives a new deadline and the CPU becomes free.
 
+The `Simulator` manages time and processes. The `EevdfScheduler` only decides which process runs next.
+
 ## Worked example
 
-A, B and C have nice 0, the slice is 3 ms. A and B start at 0 ms, C arrives at 3 ms. If deadlines are equal, the order A, B, C decides.
+A, B and C have nice 0. A and B start at 0 ms, C arrives at 3 ms.
 
 | Time (ms) | vruntime A / B / C | V | Deadline A / B / C | Eligible | Runs |
 |---|---|---|---|---|---|
@@ -89,7 +105,7 @@ A, B and C have nice 0, the slice is 3 ms. A and B start at 0 ms, C arrives at 3
 | 12 | 6 / 3 / 4.5 | 4.5 | 9 / 6 / 7.5 | B, C | B |
 | 15 | 6 / 6 / 4.5 | 5.5 | 9 / 9 / 7.5 | C | C |
 
-C starts at 3 ms with vruntime = V = 1.5, i.e. with lag 0, and is immediately eligible. C is neither favoured nor disadvantaged: from 3 ms to 18 ms, all three processes receive 5 ms of CPU time each. The example also serves as the unit test.
+C joins with lag 0 (vruntime = V) and gets its fair share right away. `tests/test_eevdf.cpp` checks this table.
 
 ## Comparison with other schedulers
 
@@ -100,23 +116,17 @@ C starts at 3 ms with vruntime = V = 1.5, i.e. with lag 0, and is immediately el
 | **EDF** | Earliest real deadline | Optimal on a single CPU as long as the system is not overloaded | Deadlines must be known, unpredictable under overload | Real-time systems |
 | **MLFQ** | Highest-priority queue, classification by behaviour | Good response times without prior knowledge of processes | Many parameters, starvation without regular priority boosts | General interactive systems |
 
+Only EEVDF is implemented in this project. The other schedulers are listed for comparison.
+
 ## Simplifications compared to the kernel
 
 - Only one CPU is simulated, without load balancing.
 - Processes are kept in a list instead of a red-black tree.
-- Blocking on I/O is not included for now.
-- A running process is only preempted once its slice has expired.
+- Blocking on I/O is not included.
+- A running process is only preempted once its slice has expired or it has finished.
 - Context switch costs are not taken into account.
 - All processes share the same fixed slice of 3 ms. In kernel 6.6 the base slice depends on the number of CPUs; from 6.12 on, a process can request its own slice.
-
-## Next steps
-
-- [ ] Implement `Process` and `EevdfScheduler`
-- [ ] Implement the worked example as a unit test
-- [ ] Simulator and CSV scenarios
-- [ ] Demonstrate priorities and later arrivals
-- [ ] Create charts
-- [ ] Documentation and presentation
+- Values are calculated with floating point numbers in milliseconds instead of integers in nanoseconds.
 
 ## Sources
 
