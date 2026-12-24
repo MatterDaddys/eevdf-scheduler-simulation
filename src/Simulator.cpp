@@ -33,7 +33,6 @@ void Simulator::run(std::ostream& log) {
         // Checks the current state.
         if (current_ != nullptr && scheduler_.tick(*current_)) {
             if (current_->isFinished()) {
-                current_->finishMs = nowMs_ + 1;
                 scheduler_.removeProcess(current_);
             }
             current_ = nullptr;  // CPU is now free

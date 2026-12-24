@@ -18,7 +18,6 @@ struct Process {
     int usedInSliceMs = 0;   // Already used cpu time in current slice
     double vruntime = 0.0;   // vruntime += 1ms * 1024 / weight
     double deadline = 0.0;   // deadline = vruntime + slice * 1024 / weight
-    int finishMs = -1;       // Time, when the process has been finished
 
     // --- Other important values ---
     // int v = sum(weight * vruntime) / sum(weight)
