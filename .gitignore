@@ -1,6 +1,6 @@
 build/
 cmake-build-*/
-.idea/workspace.xml
+.idea/
 .DS_Store
 __pycache__/
 .venv/
