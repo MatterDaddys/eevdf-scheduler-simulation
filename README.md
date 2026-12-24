@@ -26,6 +26,21 @@ Run the test:
 ctest --test-dir build
 ```
 
+Create charts from a saved log. The first time, set up a virtual environment with the required packages:
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+Then:
+
+```bash
+.venv/bin/python scripts/plot.py output.csv
+```
+
+This writes `output.png` with the CPU allocation, the cumulative CPU time and the lag of every process.
+
 ## Basic terms
 
 | Term | Meaning |
