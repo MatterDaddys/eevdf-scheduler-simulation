@@ -13,7 +13,7 @@ add_library(eevdf_core STATIC
 target_include_directories(eevdf_core PUBLIC include)
 target_compile_options(eevdf_core PRIVATE -Wall -Wextra -Wpedantic)
 
-# Programm: ./build/eevdf-sim scenarios/beispiel.csv
+# Programm: ./build/eevdf-sim scenarios/example.csv
 add_executable(eevdf-sim src/main.cpp)
 target_link_libraries(eevdf-sim PRIVATE eevdf_core)
 

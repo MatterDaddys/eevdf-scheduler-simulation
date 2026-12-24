@@ -29,7 +29,7 @@ public:
     // Virtual time represents the average runtime across all processes.
     double virtualTime() const; // sum(weight * vruntime) / sum(weight)
 
-    // Lag represents whether the processes got too much or to little cpu time yet.
+    // Lag represents whether the processes got too much or too little cpu time yet.
     // If Lag > 0, it means the process didn't receive enough cpu time.
     double lag(const Process& process) const; // weight * (V - vruntime)
 

@@ -1,125 +1,125 @@
 # EEVDF Scheduler Simulation
 
-Simulation des Linux-Schedulers **Earliest Eligible Virtual Deadline First (EEVDF)** in C++. EEVDF löst ab Kernelversion 6.6 den Completely Fair Scheduler (CFS) ab.
+Simulation of the Linux scheduler **Earliest Eligible Virtual Deadline First (EEVDF)** in C++. Starting with kernel version 6.6, EEVDF replaces the Completely Fair Scheduler (CFS).
 
-Das Projekt ist eine Studienarbeit. Es bildet die Auswahllogik von EEVDF nach, zeigt sie an mehreren simulierten Prozessen mit unterschiedlichen Prioritäten und vergleicht EEVDF mit CFS, EDF und Multilevel Feedback Queue (MLFQ).
+This project is a student research paper. It reproduces the selection logic of EEVDF, demonstrates it with several simulated processes of different priorities and compares EEVDF with CFS, EDF and Multilevel Feedback Queue (MLFQ).
 
-> **Status:** in Entwicklung. Diese README beschreibt den geplanten Stand.
+> **Status:** in development. This README describes the planned state.
 
-## Grundbegriffe
+## Basic terms
 
-| Begriff | Bedeutung |
+| Term | Meaning |
 |---|---|
-| Nice-Wert | Priorität von -20 (hoch) bis 19 (niedrig) |
-| Gewicht | Aus dem Nice-Wert abgeleitet, z. B. Nice 0 = 1024, Nice 5 = 335 |
-| vruntime | Nach Gewicht skalierte Laufzeit eines Prozesses |
-| V | Virtuelle Zeit: gewichteter Durchschnitt aller vruntimes |
-| Lag | Gewicht × (V - vruntime); positiv heißt, der Prozess hat zu wenig CPU-Zeit erhalten |
-| Slice | Zeitscheibe, die ein Prozess pro Anforderung erhält; fest 3 ms für alle Prozesse |
-| Virtuelle Deadline | vruntime + Slice × 1024 / Gewicht (bei Vergabe des Slices) |
+| Nice value | Priority from -20 (high) to 19 (low) |
+| Weight | Derived from the nice value, e.g. nice 0 = 1024, nice 5 = 335 |
+| vruntime | Runtime of a process, scaled by its weight |
+| V | Virtual time: weighted average of all vruntimes |
+| Lag | Weight × (V - vruntime); positive means the process has received too little CPU time |
+| Slice | Time slice a process receives per request; fixed at 3 ms for all processes |
+| Virtual deadline | vruntime + slice × 1024 / weight (when the slice is assigned) |
 
-**Auswahlregel:** Unter allen berechtigten Prozessen (Lag ≥ 0, also vruntime ≤ V) läuft der mit der frühesten virtuellen Deadline.
+**Selection rule:** Among all eligible processes (lag ≥ 0, i.e. vruntime ≤ V), the one with the earliest virtual deadline runs.
 
-## Projektstruktur
+## Project structure
 
 ```
 eevdf-scheduler-simulation/
 ├── CMakeLists.txt
 ├── README.md
 ├── include/
-│   ├── Process.h          # Daten eines Prozesses
+│   ├── Process.h          # Data of a process
 │   ├── EevdfScheduler.h
 │   └── Simulator.h
-├── src/                   # Implementierungen und main.cpp
-├── scenarios/             # Prozesse als CSV
+├── src/                   # Implementations and main.cpp
+├── scenarios/             # Processes as CSV
 ├── tests/
-├── scripts/plot.py        # optional: Diagramme aus der CSV-Ausgabe
-└── docs/                  # Dokumentation und Präsentation
+├── scripts/plot.py        # optional: charts from the CSV output
+└── docs/                  # Documentation and presentation
 ```
 
-Der Simulator verwaltet Zeit und Prozesse. Der Scheduler entscheidet nur, welcher Prozess als Nächstes läuft.
+The simulator manages time and processes. The scheduler only decides which process runs next.
 
-## Bauen und Ausführen
+## Build and run
 
-Voraussetzungen: C++17-Compiler und CMake.
+Requirements: C++17 compiler and CMake.
 
 ```bash
 cmake -S . -B build
 cmake --build build
-./build/eevdf-sim scenarios/beispiel.csv
+./build/eevdf-sim scenarios/example.csv
 ```
 
-## Szenarien
+## Scenarios
 
-Ein Szenario ist eine CSV-Datei mit einer Zeile pro Prozess:
+A scenario is a CSV file with one line per process:
 
 ```csv
-name,ankunft_ms,rechenzeit_ms,nice
+name,arrival_ms,burst_ms,nice
 A,0,40,0
 B,0,40,5
 C,10,20,0
 ```
 
-Geplante Demos:
+Planned demos:
 
-- **Gleiche Priorität:** Alle Prozesse erhalten gleich viel CPU-Zeit.
-- **Verschiedene Nice-Werte:** Die CPU-Zeit verteilt sich nach Gewicht. Bei zwei Prozessen mit Nice 0 und Nice 5 sind es etwa 75 % zu 25 %.
-- **Spätere Ankunft:** Neue Prozesse kommen während der laufenden Simulation hinzu.
+- **Equal priority:** All processes receive the same amount of CPU time.
+- **Different nice values:** CPU time is distributed according to weight. With two processes at nice 0 and nice 5, the split is about 75 % to 25 %.
+- **Later arrival:** New processes join while the simulation is running.
 
-## Ablauf der Simulation
+## Simulation flow
 
-Die Simulation läuft in Ticks von 1 ms. Es werden keine echten Prozesse oder Threads gestartet, die Ergebnisse sind daher reproduzierbar.
+The simulation runs in ticks of 1 ms. No real processes or threads are started, so the results are reproducible.
 
-1. **Ankünfte prüfen:** Neue Prozesse starten mit vruntime = V (Lag 0) und erhalten eine Deadline.
-2. **Prozess wählen:** Ist die CPU frei, gilt die Auswahlregel oben.
-3. **Ausführen:** Der Prozess läuft 1 ms, seine vruntime steigt um 1 ms × 1024 / Gewicht.
-4. **Zustand prüfen:** Fertige Prozesse werden entfernt. Bei verbrauchtem Slice gibt es eine neue Deadline und die CPU wird frei.
-5. **Protokollieren:** Zeit, laufender Prozess, V, vruntime, Lag und Deadline werden ausgegeben.
+1. **Check arrivals:** New processes start with vruntime = V (lag 0) and receive a deadline.
+2. **Pick a process:** If the CPU is free, the selection rule above applies.
+3. **Log:** Time, running process, V, vruntime, lag and deadline are written out before execution. Each line therefore shows the state on which the decision was based.
+4. **Execute:** The process runs for 1 ms, its vruntime increases by 1 ms × 1024 / weight.
+5. **Check state:** Finished processes are removed. When the slice is used up, the process receives a new deadline and the CPU becomes free.
 
-## Rechenbeispiel
+## Worked example
 
-A, B und C haben Nice 0, der Slice beträgt 3 ms. A und B starten bei 0 ms, C kommt bei 3 ms an. Bei gleicher Deadline entscheidet die Reihenfolge A, B, C.
+A, B and C have nice 0, the slice is 3 ms. A and B start at 0 ms, C arrives at 3 ms. If deadlines are equal, the order A, B, C decides.
 
-| Zeit (ms) | vruntime A / B / C | V | Deadline A / B / C | Berechtigt | Läuft |
+| Time (ms) | vruntime A / B / C | V | Deadline A / B / C | Eligible | Runs |
 |---|---|---|---|---|---|
 | 0 | 0 / 0 / – | 0 | 3 / 3 / – | A, B | A |
-| 3 | 3 / 0 / 1,5 | 1,5 | 6 / 3 / 4,5 | B, C | B |
-| 6 | 3 / 3 / 1,5 | 2,5 | 6 / 6 / 4,5 | C | C |
-| 9 | 3 / 3 / 4,5 | 3,5 | 6 / 6 / 7,5 | A, B | A |
-| 12 | 6 / 3 / 4,5 | 4,5 | 9 / 6 / 7,5 | B, C | B |
-| 15 | 6 / 6 / 4,5 | 5,5 | 9 / 9 / 7,5 | C | C |
+| 3 | 3 / 0 / 1.5 | 1.5 | 6 / 3 / 4.5 | B, C | B |
+| 6 | 3 / 3 / 1.5 | 2.5 | 6 / 6 / 4.5 | C | C |
+| 9 | 3 / 3 / 4.5 | 3.5 | 6 / 6 / 7.5 | A, B | A |
+| 12 | 6 / 3 / 4.5 | 4.5 | 9 / 6 / 7.5 | B, C | B |
+| 15 | 6 / 6 / 4.5 | 5.5 | 9 / 9 / 7.5 | C | C |
 
-C startet bei 3 ms mit vruntime = V = 1,5, also mit Lag 0, und wird sofort berechtigt. C wird weder bevorzugt noch benachteiligt: Von 3 ms bis 18 ms erhalten alle drei Prozesse je 5 ms CPU-Zeit. Das Beispiel dient auch als Unittest.
+C starts at 3 ms with vruntime = V = 1.5, i.e. with lag 0, and is immediately eligible. C is neither favoured nor disadvantaged: from 3 ms to 18 ms, all three processes receive 5 ms of CPU time each. The example also serves as the unit test.
 
-## Vergleich mit anderen Schedulern
+## Comparison with other schedulers
 
-| Scheduler | Auswahl | Vorteile | Nachteile | Einsatzbereich |
+| Scheduler | Selection | Advantages | Disadvantages | Field of use |
 |---|---|---|---|---|
-| **EEVDF** | Früheste virtuelle Deadline unter den berechtigten Prozessen | Fair, Latenz über den Slice steuerbar, weniger Heuristiken als CFS | Komplexer, keine harten Echtzeitgarantien | Linux ab 6.6: Desktop, Server |
-| **CFS** | Kleinste vruntime | Fair, lange bewährt | Latenz nur indirekt über Heuristiken steuerbar | Linux 2.6.23 bis 6.5 |
-| **EDF** | Früheste reale Deadline | Auf einer CPU optimal, solange das System nicht überlastet ist | Deadlines müssen bekannt sein, unvorhersehbar bei Überlast | Echtzeitsysteme |
-| **MLFQ** | Höchste Prioritätswarteschlange, Einstufung nach Verhalten | Gute Antwortzeiten ohne Vorwissen über Prozesse | Viele Parameter, Verhungern ohne regelmäßiges Anheben der Priorität | Allgemeine interaktive Systeme |
+| **EEVDF** | Earliest virtual deadline among eligible processes | Fair, latency controllable via the slice, fewer heuristics than CFS | More complex, no hard real-time guarantees | Linux from 6.6: desktop, server |
+| **CFS** | Smallest vruntime | Fair, proven over many years | Latency only indirectly controllable via heuristics | Linux 2.6.23 to 6.5 |
+| **EDF** | Earliest real deadline | Optimal on a single CPU as long as the system is not overloaded | Deadlines must be known, unpredictable under overload | Real-time systems |
+| **MLFQ** | Highest-priority queue, classification by behaviour | Good response times without prior knowledge of processes | Many parameters, starvation without regular priority boosts | General interactive systems |
 
-## Vereinfachungen gegenüber dem Kernel
+## Simplifications compared to the kernel
 
-- Es wird nur eine CPU simuliert, ohne Lastverteilung.
-- Die Prozesse liegen in einer Liste statt in einem Rot-Schwarz-Baum.
-- Blockieren durch I/O ist zunächst nicht enthalten.
-- Ein laufender Prozess wird erst nach Ablauf seines Slices verdrängt.
-- Kosten für Kontextwechsel werden nicht berücksichtigt.
-- Alle Prozesse haben denselben festen Slice von 3 ms. Im Kernel 6.6 hängt der Basis-Slice von der Anzahl der CPUs ab, ab 6.12 kann ein Prozess einen eigenen Slice anfordern.
+- Only one CPU is simulated, without load balancing.
+- Processes are kept in a list instead of a red-black tree.
+- Blocking on I/O is not included for now.
+- A running process is only preempted once its slice has expired.
+- Context switch costs are not taken into account.
+- All processes share the same fixed slice of 3 ms. In kernel 6.6 the base slice depends on the number of CPUs; from 6.12 on, a process can request its own slice.
 
-## Nächste Schritte
+## Next steps
 
-- [ ] `Process` und `EevdfScheduler` implementieren
-- [ ] Rechenbeispiel als Unittest umsetzen
-- [ ] Simulator und CSV-Szenarien
-- [ ] Prioritäten und spätere Ankünfte demonstrieren
-- [ ] Diagramme erstellen
-- [ ] Dokumentation und Präsentation
+- [ ] Implement `Process` and `EevdfScheduler`
+- [ ] Implement the worked example as a unit test
+- [ ] Simulator and CSV scenarios
+- [ ] Demonstrate priorities and later arrivals
+- [ ] Create charts
+- [ ] Documentation and presentation
 
-## Quellen
+## Sources
 
 - I. Stoica, H. Abdel-Wahab: *Earliest Eligible Virtual Deadline First: A Flexible and Accurate Mechanism for Proportional Share Resource Allocation*, 1995
-- Linux-Kernel-Dokumentation: [EEVDF Scheduler](https://docs.kernel.org/scheduler/sched-eevdf.html)
-- Linux-Kernel-Dokumentation: [CFS Scheduler](https://docs.kernel.org/scheduler/sched-design-CFS.html)
+- Linux kernel documentation: [EEVDF Scheduler](https://docs.kernel.org/scheduler/sched-eevdf.html)
+- Linux kernel documentation: [CFS Scheduler](https://docs.kernel.org/scheduler/sched-design-CFS.html)
